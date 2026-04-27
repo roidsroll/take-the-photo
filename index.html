@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Snap & Sticker - Mobile Camera</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap');
+        body { font-family: 'Inter', sans-serif; overflow: hidden; }
+        .touch-none { touch-action: none; }
+    </style>
+</head>
+<body class="bg-black h-screen flex flex-col items-center justify-center">
+
+    <!-- Camera Container -->
+    <div id="camera-container" class="relative w-full h-full flex items-center justify-center overflow-hidden">
+        <video id="video" autoplay playsinline class="absolute inset-0 w-full h-full object-cover"></video>
+        <canvas id="capture-canvas" class="hidden"></canvas>
+        
+        <!-- Flash Effect -->
+        <div id="flash" class="fixed inset-0 bg-white opacity-0 pointer-events-none transition-opacity duration-100"></div>
+
+        <!-- Overlays Layer (where emojis will be added) -->
+        <div id="overlay-layer" class="absolute inset-0 pointer-events-none"></div>
+
+        <!-- Countdown Overlay -->
+        <div id="countdown-overlay" class="absolute inset-0 flex items-center justify-center pointer-events-none hidden z-40">
+            <span id="countdown-text" class="text-white text-9xl font-black drop-shadow-2xl">3</span>
+        </div>
+
+        <!-- UI Controls (Camera Mode) -->
+        <div id="camera-ui" class="absolute inset-0 flex flex-col justify-between p-6 pointer-events-none">
+            <div class="flex justify-between items-center pointer-events-auto">
+                <h1 class="text-white text-xl font-bold tracking-tight opacity-80">Snap&Sticker</h1>
+                <div class="flex gap-2">
+                    <button id="switch-camera" class="bg-white/20 backdrop-blur-md p-3 rounded-full text-white">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <div class="flex flex-col items-center gap-6 pointer-events-auto pb-10">
+                <!-- Settings Panel -->
+                <div class="bg-black/40 backdrop-blur-lg p-3 rounded-2xl flex flex-col gap-3 border border-white/10 w-full max-w-[280px]">
+                    <div class="flex justify-between items-center px-2">
+                        <span class="text-white/60 text-xs font-semibold uppercase tracking-wider">Timer</span>
+                        <div class="flex bg-white/10 rounded-lg p-1">
+                            <button class="timer-opt px-3 py-1 rounded-md text-white text-sm active-opt" data-time="0">Off</button>
+                            <button class="timer-opt px-3 py-1 rounded-md text-white/60 text-sm" data-time="3">3s</button>
+                            <button class="timer-opt px-3 py-1 rounded-md text-white/60 text-sm" data-time="5">5s</button>
+                        </div>
+                    </div>
+                    <div class="flex justify-between items-center px-2">
+                        <span class="text-white/60 text-xs font-semibold uppercase tracking-wider">Mode</span>
+                        <div class="flex bg-white/10 rounded-lg p-1">
+                            <button class="mode-opt px-3 py-1 rounded-md text-white text-sm active-opt" data-shots="1">Single</button>
+                            <button class="mode-opt px-3 py-1 rounded-md text-white/60 text-sm" data-shots="4">Collage</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex gap-4 items-center">
+                    <button id="open-emoji-picker" class="bg-white/20 backdrop-blur-md p-4 rounded-full text-white">
+                         <span class="text-2xl">😊</span>
+                    </button>
+                    
+                    <button id="capture-btn" class="w-20 h-20 bg-white rounded-full border-4 border-white/50 flex items-center justify-center shadow-lg active:scale-95 transition-transform">
+                        <div id="capture-inner" class="w-16 h-16 bg-white rounded-full border-2 border-black/10"></div>
+                    </button>
+
+
+                    <div class="w-14"></div> <!-- Spacer for balance -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Preview UI (Edit Mode) -->
+        <div id="preview-ui" class="absolute inset-0 bg-black/90 flex flex-col hidden">
+            <div class="p-6 flex justify-between items-center">
+                <button id="retake-btn" class="text-white flex items-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+                    </svg>
+                    Retake
+                </button>
+                <div class="text-white font-semibold">Preview</div>
+                <button id="download-btn" class="bg-blue-500 text-white px-4 py-2 rounded-lg font-bold shadow-lg">
+                    Save
+                </button>
+            </div>
+            
+            <div class="flex-1 relative flex items-center justify-center bg-zinc-900 overflow-hidden">
+                <img id="preview-img" class="max-w-full max-h-full object-contain transition-all duration-300">
+                <!-- Stickers will be cloned here for editing -->
+                <div id="sticker-workspace" class="absolute inset-0 touch-none"></div>
+            </div>
+
+            <!-- Filters -->
+            <div class="px-6 py-2 bg-black flex gap-3 overflow-x-auto no-scrollbar">
+                <button class="filter-btn bg-zinc-800 text-white text-xs px-3 py-2 rounded-full whitespace-nowrap" data-filter="none">None</button>
+                <button class="filter-btn bg-zinc-800 text-white text-xs px-3 py-2 rounded-full whitespace-nowrap" data-filter="grayscale(100%)">B&W</button>
+                <button class="filter-btn bg-zinc-800 text-white text-xs px-3 py-2 rounded-full whitespace-nowrap" data-filter="sepia(100%)">Sepia</button>
+                <button class="filter-btn bg-zinc-800 text-white text-xs px-3 py-2 rounded-full whitespace-nowrap" data-filter="brightness(1.5)">Bright</button>
+                <button class="filter-btn bg-zinc-800 text-white text-xs px-3 py-2 rounded-full whitespace-nowrap" data-filter="contrast(1.5)">Pop</button>
+            </div>
+
+            <div class="p-6 bg-black flex justify-center gap-4">
+                 <button id="add-more-emoji" class="bg-white/10 p-3 rounded-full text-white text-2xl">➕</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Emoji Drawer -->
+    <div id="emoji-drawer" class="fixed bottom-0 inset-x-0 bg-white rounded-t-3xl p-6 transition-transform transform translate-y-full shadow-2xl z-50">
+        <div class="w-12 h-1.5 bg-gray-200 rounded-full mx-auto mb-6"></div>
+        <h3 class="text-gray-800 font-bold mb-4 text-center">Pick a Sticker</h3>
+        <div class="grid grid-cols-5 gap-4 overflow-y-auto max-h-60" id="emoji-list">
+            <!-- Emojis will be populated here -->
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="app.js"></script>
+</body>
+</html>

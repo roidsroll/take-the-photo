@@ -1,0 +1,63 @@
+/* Custom Styles for Stickers */
+.sticker {
+    position: absolute;
+    cursor: move;
+    user-select: none;
+    display: flex;
+    align-items: center;
+    justify-center;
+    font-size: 64px;
+    padding: 10px;
+    transition: transform 0.1s ease-out;
+    pointer-events: auto;
+}
+
+.sticker.active {
+    outline: 2px dashed rgba(255, 255, 255, 0.5);
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 8px;
+}
+
+.sticker-handle {
+    position: absolute;
+    width: 24px;
+    height: 24px;
+    background: #3b82f6;
+    border: 2px solid white;
+    border-radius: 50%;
+    display: none;
+}
+
+.sticker.active .sticker-handle {
+    display: block;
+}
+
+.handle-br { bottom: -12px; right: -12px; cursor: nwse-resize; } /* Resize */
+.handle-tr { top: -12px; right: -12px; cursor: pointer; }      /* Rotate */
+.handle-tl { top: -12px; left: -12px; cursor: pointer; background: #ef4444; } /* Delete */
+
+.active-opt {
+    background: #3b82f6 !important;
+    color: white !important;
+}
+
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* Drawer Animation */
+#emoji-drawer.open {
+    transform: translateY(0);
+}
+
+/* Flash Animation */
+.flash-active {
+    opacity: 1 !important;
+}
+
+/* Custom Scrollbar */
+#emoji-list::-webkit-scrollbar {
+    width: 4px;
+}
+#emoji-list::-webkit-scrollbar-thumb {
+    background: #e2e8f0;
+    border-radius: 10px;
+}
